@@ -1,6 +1,10 @@
 <?php
 header("Content-Type: application/json");
 
+include_once "../conexion.php";
+
+//error_reporting(0);
+
 // Read JSON input
 $data = json_decode(file_get_contents("php://input"), true);
 
@@ -11,25 +15,29 @@ $categoria = $data["categoria"] ?? "";
 $referencia = $data["referencia"] ?? "";
 $imagen = guardarImagen($imagenBase64);
 
-// conecar a la base de datos
-$host = "localhost";
-$user = "root";
-$pass = "";
-$dbname = "mulcbd";
+$sqlCheck = "SELECT COUNT(*) FROM productos WHERE referencia = '$referencia'";
 
+$result = $conn->query($sqlCheck);
+$row = $result->fetch_row();
 
-
-$conn = new mysqli($host, $user, $pass, $dbname);
-
-$sql = "INSERT INTO `productos` (`nombre`, `precio`, `referencia`, `imagen`, `categoria`) VALUES ('$producto', '$precio', '$referencia', '$imagen', '$categoria');";
-if($conn->query($sql) === TRUE) {
+if ($row[0] > 0) {
+    // Product already exists
     echo json_encode([
-        "mensaje" => "Producto registrado",
+        "mensaje" => "El producto ya existe"
     ]);
 } else {
-    echo json_encode([
-        "mensaje" => "Error al registrar el producto: " . $conn->error,
-    ]);
+    // Proceed with insert if product does not exist
+    $sql = "INSERT INTO productos (nombre, precio, referencia, imagen, categoria) VALUES ('$producto', '$precio', '$referencia', '$imagen', '$categoria')";
+    
+    if ($conn->query($sql) === TRUE) {
+        echo json_encode([
+            "mensaje" => "Producto registrado",
+        ]);
+    } else {
+        echo json_encode([
+            "mensaje" => "Error al registrar el producto: " . $conn->error,
+        ]);
+    }
 }
 
 
